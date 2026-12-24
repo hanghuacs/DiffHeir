@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DiffHeir</title>
+<meta name="claude:search" content="DiffHeir is a research project about inheriting autoregressive updates in diffusion language models. Explore six parent models, change a decoding deadline and inspect 131 forecasts on a dark page with a luminous particle sphere.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060912">
+<meta name="description" content="Diffusion Language Models Can Beat Their Autoregressive Parents without Diffusion RL. Explore the DiffHeir method, reasoning results, deadline tests and gain-preservation law.">
+<meta property="og:title" content="DiffHeir">
+<meta property="og:description" content="Diffusion Language Models Can Beat Their Autoregressive Parents without Diffusion RL">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" href="orbit.webp" as="image">
+<link rel="stylesheet" href="style.css">
+<script defer src="experiments.js"></script>
+<script defer src="page.js"></script>
+</head>
+<body id="overview">
+<a href="#method" class="skip">Skip to the method</a>
+<svg width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
+  <symbol id="paper" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 12h8m-8 4h6"/></symbol>
+  <symbol id="cite" viewBox="0 0 24 24"><path d="M9 4C4 6 3 10 3 15v4h7v-8H6c0-2 1-3 3-4Zm11 0c-5 2-6 6-6 11v4h7v-8h-4c0-2 1-3 3-4Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1"/></symbol>
+</svg>
+<header>
+  <div class="wrap masthead">
+    <a href="#overview" class="brand"><img src="mark.svg" alt="" width="40" height="40">DiffHeir</a>
+    <nav id="nav" aria-label="Sections">
+      <a href="#overview" aria-current="location">Overview</a><a href="#method">Method</a><a href="#results">Results</a><a href="#forecast">Forecast</a><a href="#xck">XCK</a>
+    </nav>
+    <a class="pill navcite" href="https://github.com/hanghuacs/DiffHeir">GitHub</a>
+    <button type="button" id="menu" aria-label="Toggle navigation" aria-controls="nav" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"/></svg></button>
+  </div>
+</header>
+<main>
+  <section class="hero" aria-labelledby="title">
+    <div class="wrap stage">
+      <div class="space" aria-hidden="true">
+        <div class="art"><img src="orbit.webp" alt="" fetchpriority="high" width="2500" height="1700"><canvas id="sky"></canvas></div>
+      </div>
+      <div class="intro">
+        <p class="kicker"><span class="thread" aria-hidden="true"></span>Research project <span class="dot">·</span> December 2026</p>
+        <h1 id="title"><span class="wordmark">Diff<span>Heir</span></span><span class="titletext">Diffusion Language Models Can Beat  <br>Their Autoregressive Parents  <br>without Diffusion RL</span></h1>
+        <div class="credits">
+          <div class="authors">
+            <div><span>Hang Hua<sup>1</sup></span><span>Jessie Chen<sup>2</sup></span><span>Zhiyang Dou<sup>2</sup></span><span>Zhang-Wei Hong<sup>2</sup></span></div>
+            <div><span>Shaden Alshammari<sup>2</sup></span><span>Xuanhui Mao<sup>2</sup></span><span>Rogerio Feris<sup>1</sup></span><span>William T. Freeman<sup>2</sup></span></div>
+          </div>
+          <div class="affils"><span><sup>1</sup> MIT-IBM Computing Research Lab</span><span><sup>2</sup> Massachusetts Institute of Technology</span></div>
+        </div>
+        <div class="actions">
+
+          <a class="pill primary" href="#results">Explore results<svg class="icon arrow" aria-hidden="true"><use href="#down"/></svg></a>
+        </div>
+      </div>
+      <button id="motion" class="round" type="button" aria-label="Pause animation" title="Pause animation"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path class="pause" d="M8 6v12M16 6v12"/><path class="play" d="m7 5 12 7-12 7Z"/></svg></button>
+    </div>
+  </section>
+  <aside class="highlights" aria-label="Key findings">
+    <div class="wrap strip">
+      <a href="#results"><strong>6<span class="slash">/</span>6</strong><span>Parents beaten on AIME24+25 <br>with answer forcing</span></a>
+      <a href="#forecast"><strong>125<span class="slash">/</span>131</strong><span>Held-out updates with the right <br>win or loss prediction</span></a>
+      <a href="#deadline"><strong>75 <small>vs</small> 62</strong><span>Correct answers in 60 seconds <br>DiffHeir vs. updated AR, Qwen3-4B</span></a>
+    </div>
+  </aside>
+  <div class="wrap content">
+    <section id="method" class="chapter split">
+      <div class="story">
+        <p class="label">Method</p>
+        <h2>Convert once. <br><em>Inherit repeatedly.</em></h2>
+        <p>Converting an autoregressive (AR) model to a diffusion language model can cost it hard-won reasoning accuracy. What if the next improvement could come from a public AR checkpoint?</p>
+        <p>DiffHeir trains a diffusion base on verified examples from its parent, with optional reward-free distillation. It then adds the weight changes from compatible checkpoints. <strong>Only conversion requires training.</strong></p>
+        <p>Apply the same update to the original parent and you get a useful comparison: how much of the gain survives conversion?</p>
+
+      </div>
+      <figure class="experiment" aria-labelledby="pair-title">
+        <div class="toolbar"><h3 id="pair-title">One update, two models</h3>
+          <select id="model" aria-label="Parent model"><option>R1-1.5B</option><option selected>Qwen3-4B</option><option>R1-7B</option><option>MiMo-7B</option><option>Qwen3-8B</option><option>R1-14B</option></select>
+        </div>
+        <div class="map" aria-live="polite">
+          <div><span>AR parent</span><b id="P">69.1%</b></div>
+          <div class="step">+ U<i></i></div>
+          <div><span>AR merge</span><b id="A">78.9%</b></div>
+          <div class="convert"><span>Convert once</span></div>
+          <div><span>Diffusion base</span><b id="B">62.6%</b></div>
+          <div class="step">+ U<i></i></div>
+          <div class="heir"><span>DiffHeir</span><b id="G">74.2%</b></div>
+        </div>
+        <div class="equation"><span>U = λ ∑<sub>k</sub> (θ<sub>k</sub> − θ<sub>P</sub>)</span> <span>λ = 0.5 here</span></div>
+        <figcaption>AIME24+25 Pass@1 with answer forcing. The update U sums each donor’s weight change from the parent and scales the result.<span id="flag"></span></figcaption>
+        <details class="fine"><summary>Donors for this model</summary><p id="donors"></p></details>
+      </figure>
+    </section>
+    <section id="results" class="chapter">
+      <div class="story broad"><p class="label">Reasoning results</p><h2>When does the heir beat its parent?</h2>
+        <p>On AIME 2024 and 2025, all six heirs beat their parents with answer forcing. Five still win without it. The exception is Qwen3-8B, whose unforced answers hit the token cap nearly twice as often as its parent’s.</p>
+      </div>
+      <div class="toolbar filters">
+        <div class="switch" role="group" aria-label="Answer protocol" id="protocol"><button type="button" aria-pressed="true">Answer forcing</button><button type="button" aria-pressed="false">No forcing</button></div>
+        <label class="ci">95% intervals <select id="correction"><option>Unadjusted</option><option selected>Within protocol (6)</option><option>Joint (12)</option></select></label>
+      </div>
+      <figure class="forest" aria-labelledby="forest-title">
+        <div class="toolbar"><h3 id="forest-title">Pass@1 gain over the AR parent <small>in percentage points</small></h3><strong id="wins" aria-live="polite"></strong></div>
+        <div id="lines"></div>
+        <div class="axis"><div id="ticks" aria-hidden="true"></div></div>
+        <figcaption><span id="protocol-note"></span> Each row covers 60 problems with 64 samples per problem. A filled dot marks a 95% interval strictly above zero. Joint adjustment covers both protocols.</figcaption>
+        <div class="footrow"><details><summary>View interval table</summary><div class="scroll"><table><thead><tr><th>Parent</th><th>Gain</th><th>Lower</th><th>Upper</th></tr></thead><tbody id="ci-table"></tbody></table></div></details>
+</div>
+      </figure>
+      <p class="after"><strong>On later contests,</strong> four of five evaluated parents retain significant gains across 62 decontaminated problems. Qwen3-8B is inconclusive, and the MiMo parent run was incomplete.</p>
+    </section>
+    <section id="deadline" class="chapter split">
+      <div class="story">
+        <p class="label">Inference speed</p>
+        <h2>What fits in <em>60 seconds?</em></h2>
+        <p>Every heir trails the AR model with the same update when time is unlimited. With a deadline, decoding several tokens at a time can change the outcome.</p>
+        <p>For Qwen3-4B, DiffHeir solves <strong>13 more requests</strong> than the AR merge by 60 seconds. By 120 seconds, the difference is no longer significant.</p>
+        <p class="fine">One request at a time on H200 GPUs, with the same inference engine. Larger batches narrow the speed advantage. The 60-second win over all three comparisons does not hold across the broader model and batch-size study.</p>
+
+      </div>
+      <div class="race">
+        <div class="toolbar"><h3>Time per request</h3><span class="fine">Qwen3-4B</span></div>
+        <div class="switch times" id="times" role="group" aria-label="Seconds allowed per request"></div>
+        <figure aria-label="Correct requests by deadline">
+          <div id="race"></div>
+          <figcaption><strong id="race-note" aria-live="polite"></strong> Each lit square counts one correct response out of 120. Late answers count as wrong. The test uses a 32K limit without answer forcing.</figcaption>
+          <details><summary>View all deadlines</summary><div class="scroll"><table><thead><tr><th>Time</th><th>DiffHeir</th><th>Merge</th><th>Parent</th><th>Donor</th></tr></thead><tbody id="time-table"></tbody></table></div></details>
+        </figure>
+      </div>
+    </section>
+    <section id="forecast" class="chapter">
+      <div class="forecast-grid">
+        <div class="story">
+          <p class="label">Gain-preservation law</p>
+          <h2>Predict the win <em>before the merge.</em></h2>
+          <p>The same update tends to add about as many accuracy points to the diffusion base as it adds to the AR parent. That lets us forecast the heir’s margin without building each candidate diffusion model.</p>
+          <div class="law">Predicted margin <span>≈</span> AR gain <span>−</span> conversion loss</div>
+          <p>Measure the conversion loss once. If an update lifts the AR parent by more than that loss, the forecast favors the heir.</p>
+          <p><strong>125 of 131</strong> held-out updates landed on the predicted side of zero. All six misses were within three points of break-even <em>in the forecast</em>. The pooled gain slope was 0.96.</p>
+
+        </div>
+        <div class="scatter-wrap">
+          <div class="toolbar"><h3>Forecast vs. outcome</h3><select id="base" aria-label="Filter forecast by parent"><option value="-1">All parents</option><option value="0">R1-1.5B</option><option value="1">Qwen3-4B</option><option value="2">R1-7B</option><option value="4">Qwen3-8B</option></select></div>
+          <figure>
+            <div class="legend"><span>Correct sign</span><span>Wrong sign</span><span id="hits" aria-live="polite"></span></div>
+            <div class="plot" id="plot" tabindex="0" role="group" aria-label="Forecast vs. observed gains in points. Use left and right arrow keys to inspect updates, or open the data table below.">
+              <svg id="scatter" role="img" aria-label="Observed margin against predicted margin. The diagonal marks perfect prediction."></svg>
+              <div id="tip" role="status" hidden></div>
+            </div>
+            <figcaption>Each mark is one update on 122 pooled problems without answer forcing. The diagonal indicates an exact forecast. Hover, tap or use the arrow keys to inspect an update.</figcaption>
+          </figure>
+        </div>
+      </div>
+      <details class="trials"><summary>View update recipes and margins</summary><div class="scroll"><table><thead><tr><th>Parent</th><th>Update recipe (P = parent)</th><th>Predicted</th><th>Observed</th></tr></thead><tbody id="trial-table"></tbody></table></div></details>
+    </section>
+    <section id="xck" class="chapter split">
+      <div class="story">
+        <p class="label">Cross-checkpoint conversion</p>
+        <h2>When a full update <em>breaks the model.</em></h2>
+        <p>A new release can change many weights at once. Adding its entire update can leave the diffusion model unable to end an answer correctly. Repairing three chat-control tokens fixes only a small part of the problem.</p>
+        <p>Cross-checkpoint conversion (XCK) rotates four AR checkpoints during training. They share a single conversion update, so it learns to work with more than one starting model.</p>
+
+      </div>
+      <div class="repair">
+        <h3>Termination failures</h3>
+        <div class="bigpair"><div>49.9%<small>Same-step control</small></div><svg class="icon" aria-hidden="true"><use href="#down"/></svg><div>13.3%<small>With XCK</small></div></div>
+        <p>On the held-out Qwen3-4B-Thinking-2507 release, both runs take 1,308 steps and apply the full update. The control continues training on the parent alone.</p>
+        <p class="fine">Math only, 122 problems, two seeds, 16K limit. A static half-strength update still fails less often (1.3%) and achieves comparable accuracy.</p>
+      </div>
+    </section>
+    <section class="scope" aria-label="Scope and limitations">
+      <details><summary>Does inheritance extend beyond math?</summary>
+        <p>With balanced conversion data and three donors, Qwen3-4B without on-policy distillation gains 3.7 points on GPQA-Diamond and 7.4 on LiveCodeBench over its parent. But the same configuration loses 47.6 points on strict IFEval. Many answers lack a closing reasoning tag.</p>
+      </details>
+      <details><summary>How far do the results generalize?</summary><p>Five parents belong to Qwen lineages. MiMo was pretrained independently but shares Qwen2’s layout and tokenizer. Transfer to unrelated architectures remains untested. Large updates can also break gain preservation, even when they improve the AR model.</p></details>
+      <details><summary>Are code and checkpoints available?</summary><p>We plan to release the training code in the DiffHeir GitHub repository. Checkpoints are not currently available here.</p></details>
+    </section>
+  </div>
+</main>
+<footer><div class="wrap toolbar"><a href="#overview" class="brand"><img src="mark.svg" alt="" width="32" height="32">DiffHeir</a><a href="#overview" class="source">Back to top <svg class="icon up" aria-hidden="true"><use href="#down"/></svg></a></div></footer>
+</body>
+</html>
